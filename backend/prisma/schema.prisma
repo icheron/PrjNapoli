@@ -115,6 +115,7 @@ model User {
   firstName                  String
   lastName                   String
   status                     UserStatus   @default(ACTIVE)
+  groupSuspended             Boolean      @default(false)
   preferredLanguage          String       @default("en")
   activationToken            String?
   activationExpiresAt        DateTime?
@@ -166,6 +167,8 @@ model TwoFactorSetting {
   isEnabled              Boolean          @default(false)
   tempEmailCodeHash      String?
   tempEmailCodeExpiresAt DateTime?
+  temp2faToken           String?
+  temp2faExpiresAt       DateTime?
 
   user                   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -204,11 +207,11 @@ model TestDefinition {
   category    String
   publisher   String?
   isActive    Boolean       @default(true)
-  createdById String
+  createdById String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  createdBy   User          @relation("TestCreator", fields: [createdById], references: [id])
+  createdBy   User?         @relation("TestCreator", fields: [createdById], references: [id], onDelete: SetNull)
   versions    TestVersion[]
 }
 
@@ -363,7 +366,7 @@ model ResultReport {
   reportNumber    String            @unique
   scoringRecordId String
   attemptId       String
-  generatedById   String
+  generatedById   String?
   filePath        String
   fileHash        String
   downloadCount   Int               @default(0)
@@ -371,7 +374,7 @@ model ResultReport {
 
   scoringRecord   ScoringRecord     @relation(fields: [scoringRecordId], references: [id])
   attempt         AssessmentAttempt @relation(fields: [attemptId], references: [id])
-  generatedBy     User              @relation("ReportGenerator", fields: [generatedById], references: [id])
+  generatedBy     User?             @relation("ReportGenerator", fields: [generatedById], references: [id], onDelete: SetNull)
 }
 
 model AuditEvent {

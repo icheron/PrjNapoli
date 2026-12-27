@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { UserRole, UserStatus } from '../common/types.js';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../common/errors.js';
 import { AuditService } from './audit.service.js';
@@ -45,6 +46,7 @@ export class GroupService {
     };
 
     memoryStore.groups.set(group.id, group);
+    await PostgresSync.saveGroup(group);
 
     await AuditService.log({
       userId: actor.id,
@@ -77,12 +79,14 @@ export class GroupService {
       throw new ConflictError('User is already a member of this group');
     }
 
-    memoryStore.groupMembers.set(memberKey, {
+    const member = {
       id: crypto.randomUUID(),
       groupId,
       userId,
       joinedAt: new Date()
-    });
+    };
+    memoryStore.groupMembers.set(memberKey, member);
+    await PostgresSync.saveGroupMember(member);
 
     await AuditService.log({
       userId: actor.id,
@@ -108,6 +112,7 @@ export class GroupService {
     }
 
     memoryStore.groupMembers.delete(memberKey);
+    await PostgresSync.deleteGroupMember(groupId, userId);
 
     await AuditService.log({
       userId: actor.id,
@@ -136,6 +141,7 @@ export class GroupService {
     const prevActive = group.isActive;
     group.isActive = isActive;
     group.updatedAt = new Date();
+    await PostgresSync.saveGroup(group);
 
     // Find all group members
     const members = Array.from(memoryStore.groupMembers.values()).filter(m => m.groupId === groupId);
@@ -150,10 +156,14 @@ export class GroupService {
           user.status = UserStatus.SUSPENDED;
           user.groupSuspended = true; // Flag for group cascade
           user.updatedAt = new Date();
+          await PostgresSync.saveUser(user);
 
           // Revoke sessions
           for (const s of memoryStore.sessions.values()) {
-            if (s.userId === user.id) s.isRevoked = true;
+            if (s.userId === user.id) {
+              s.isRevoked = true;
+              await PostgresSync.saveSession(s);
+            }
           }
         }
       } else {
@@ -162,6 +172,7 @@ export class GroupService {
           user.status = UserStatus.ACTIVE;
           user.groupSuspended = false;
           user.updatedAt = new Date();
+          await PostgresSync.saveUser(user);
         }
         // If user was individually INACTIVE/SUSPENDED, do NOT activate them!
       }

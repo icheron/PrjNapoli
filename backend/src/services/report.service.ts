@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { NotFoundError, ForbiddenError } from '../common/errors.js';
 import { PolicyService } from './policy.service.js';
 import { AuditService } from './audit.service.js';
@@ -42,6 +43,7 @@ export class ReportService {
 
         if (reportMeta) {
           reportMeta.downloadCount += 1;
+          await PostgresSync.saveResultReport(reportMeta);
         }
 
         await AuditService.log({
@@ -88,8 +90,8 @@ export class ReportService {
       } else {
         for (const [key, scale] of Object.entries(autoScores) as [string, any][]) {
           const scaleTitle = scale.scaleName?.en || key;
-          doc.fontSize(11).fillColor('#1E293B').text(`Scale: ${scaleTitle}`, { bold: true });
-          doc.fontSize(10).fillColor('#475569');
+          doc.font('Helvetica-Bold').fontSize(11).fillColor('#1E293B').text(`Scale: ${scaleTitle}`);
+          doc.font('Helvetica').fontSize(10).fillColor('#475569');
           doc.text(`• Raw Score: ${scale.rawScore} (Items evaluated: ${scale.itemCount})`);
           if (scale.tScore !== undefined) {
             doc.text(`• Standard T-Score: ${scale.tScore} | Percentile: ${scale.percentile}%`);

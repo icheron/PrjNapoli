@@ -1,17 +1,28 @@
 # Multi-Stage Production Dockerfile for NAPOLI Backend API
+# Build context: repository root (npm workspaces share root package-lock.json)
 FROM node:20-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Install build dependencies
-COPY package*.json ./
-COPY tsconfig.json ./
-COPY prisma ./prisma/
+# Install Prisma build dependency (OpenSSL required by Prisma query engine)
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
-RUN npm ci
-COPY src ./src/
-RUN npx prisma generate
-RUN npm run build
+# Copy workspace manifests & lockfile
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
+
+# Install workspace dependencies for backend
+RUN npm ci --workspace=backend --include-workspace-root
+
+# Copy backend source and Prisma schema
+COPY backend/tsconfig.json ./backend/
+COPY backend/prisma ./backend/prisma/
+COPY backend/src ./backend/src/
+
+# Generate Prisma Client and compile TypeScript
+RUN npm run --workspace=backend prisma:generate
+RUN npm run --workspace=backend build
 
 # Production Runner
 FROM node:20-bookworm-slim AS runner
@@ -19,22 +30,34 @@ FROM node:20-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Install security updates
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+# Install OpenSSL (required by Prisma) and CA certificates
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
-COPY prisma ./prisma/
-RUN npm ci --omit=dev && npm cache clean --force
-RUN npx prisma generate
+# Copy workspace manifests & lockfile and install production dependencies only
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
+RUN npm ci --omit=dev --workspace=backend --include-workspace-root && npm cache clean --force
 
-COPY --from=builder /app/dist ./dist
+# Copy Prisma schema, compiled output, and default sample test definitions
+COPY backend/prisma ./backend/prisma/
+COPY --from=builder /app/backend/dist ./backend/dist
+COPY sample-tests ./sample-tests/
+
+# Generate Prisma Client for runtime platform
+RUN npm run --workspace=backend prisma:generate
+
+# Ensure writable secure vault directory for non-root node user
+RUN mkdir -p /app/secure_vault/reports && chown -R node:node /app/secure_vault /app/backend
+
+WORKDIR /app/backend
 
 # Run as non-root user for container security
 USER node
 
 EXPOSE 4000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "require('http').get('http://localhost:4000/health', (r) => { if (r.statusCode !== 200) process.exit(1); })"
 
 CMD ["node", "dist/index.js"]

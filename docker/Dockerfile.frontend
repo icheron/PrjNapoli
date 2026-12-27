@@ -1,34 +1,46 @@
 # Multi-Stage Production Dockerfile for NAPOLI Frontend
+# Build context: repository root (npm workspaces share root package-lock.json)
 FROM node:20-bookworm-slim AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-COPY tsconfig.json ./
-COPY tailwind.config.js ./
-COPY postcss.config.js ./
-COPY next.config.mjs ./
+# Copy workspace manifests & lockfile
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
 
-RUN npm ci
-COPY src ./src/
-COPY public ./public/
+# Install workspace dependencies for frontend
+RUN npm ci --workspace=frontend --include-workspace-root
+
+# Copy frontend source and configuration
+COPY frontend/tsconfig.json ./frontend/
+COPY frontend/tailwind.config.js ./frontend/
+COPY frontend/postcss.config.js ./frontend/
+COPY frontend/next.config.mjs ./frontend/
+COPY frontend/next-env.d.ts ./frontend/
+COPY frontend/src ./frontend/src/
+COPY frontend/public ./frontend/public/
 
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN npm run --workspace=frontend build
 
-# Runner
+# Production Runner
 FROM node:20-bookworm-slim AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
+RUN npm ci --omit=dev --workspace=frontend --include-workspace-root && npm cache clean --force
 
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.mjs ./
+COPY --from=builder /app/frontend/.next ./frontend/.next
+COPY --from=builder /app/frontend/public ./frontend/public
+COPY --from=builder /app/frontend/next.config.mjs ./frontend/next.config.mjs
+
+WORKDIR /app/frontend
 
 USER node
 

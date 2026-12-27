@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { config } from './config/index.js';
 import { errorHandler } from './middleware/error.middleware.js';
+import { PostgresSync } from './db/postgres-sync.js';
 
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
@@ -59,6 +60,7 @@ export function createApp() {
   app.get('/health', (req, res) => {
     res.json({
       status: 'UP',
+      database: PostgresSync.getMode(),
       timestamp: new Date().toISOString(),
       service: 'NAPOLI Backend API',
       version: '1.0.0'

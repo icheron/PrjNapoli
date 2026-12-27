@@ -53,8 +53,12 @@ export class MemoryDataStore {
     return this.auditSeq;
   }
 
+  public setAuditSeq(seq: number): void {
+    this.auditSeq = seq;
+  }
+
   public saveToFile(): void {
-    if (process.env.NODE_ENV === 'test') return;
+    if (process.env.NODE_ENV === 'test' || postgresActive) return;
     try {
       const data = {
         users: Array.from(this.users.entries()),
@@ -82,7 +86,7 @@ export class MemoryDataStore {
   }
 
   public loadFromFile(): void {
-    if (process.env.NODE_ENV === 'test') return;
+    if (process.env.NODE_ENV === 'test' || postgresActive) return;
     try {
       if (fs.existsSync(this.dbFilePath)) {
         const raw = fs.readFileSync(this.dbFilePath, 'utf8');
@@ -140,6 +144,16 @@ export class MemoryDataStore {
 }
 
 export const memoryStore = new MemoryDataStore();
+
+let postgresActive = false;
+
+export function setPostgresActive(active: boolean): void {
+  postgresActive = active;
+}
+
+export function isPostgresActive(): boolean {
+  return postgresActive;
+}
 
 let prismaInstance: PrismaClient | null = null;
 

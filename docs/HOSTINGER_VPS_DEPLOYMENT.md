@@ -68,10 +68,11 @@ mkdir -p /home/napoli/app
 cd /home/napoli/app
 
 # Pull code and setup production environment
-git clone <REPOSITORY_URL> .
+git clone https://github.com/icheron/PrjNapoli.git .
 cp .env.production.example .env.production
 nano .env.production
 ```
+*Important: Set strong unique values for `POSTGRES_PASSWORD`, `BACKUP_ENCRYPTION_KEY`, `SESSION_SECRET`, `CSRF_SECRET`, `MASTER_ENCRYPTION_KEY`, and your SMTP credentials. Generate keys with `openssl rand -hex 32`. Keep `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` identical to the credentials inside `DATABASE_URL`.*
 
 ### 3.2 SSL Certificate Generation (Let's Encrypt Certbot)
 ```bash
@@ -82,10 +83,20 @@ sudo certbot certonly --standalone -d www.rvrconsult.com -d rvrconsult.com --ema
 
 ### 3.3 Production Docker Compose Launch
 ```bash
-docker compose -f docker-compose.production.yml up -d --build
-docker compose exec backend npm run db:migrate:deploy
-docker compose exec backend npm run db:seed:production
+# 1. Start PostgreSQL first
+docker compose -f docker-compose.production.yml --env-file .env.production up -d postgres
+
+# 2. Build backend and push Prisma schema (creates all tables/enums/indexes)
+docker compose -f docker-compose.production.yml --env-file .env.production build backend
+docker compose -f docker-compose.production.yml --env-file .env.production run --rm backend npm run db:push
+
+# 3. Seed initial Super Administrator invitation tokens and default sample tests
+docker compose -f docker-compose.production.yml --env-file .env.production run --rm backend npm run db:seed:production
+
+# 4. Build and start all production services
+docker compose -f docker-compose.production.yml --env-file .env.production up -d --build
 ```
+*Note: Once you generate committed SQL migrations under `backend/prisma/migrations/`, you can use `npm run db:migrate:deploy` instead of `npm run db:push`.*
 
 ---
 
@@ -104,7 +115,7 @@ RETENTION_DAYS=30
 mkdir -p "$BACKUP_DIR"
 
 # 1. Dump PostgreSQL into compressed stream and encrypt with AES-256-CBC
-docker exec napoli-postgres pg_dump -U napoli_user napoli_db | \
+docker exec napoli-postgres pg_dump -U napoli_prod_user napoli_prod_db | \
   gzip | \
   openssl enc -aes-256-cbc -salt -pbkdf2 -pass file:"$ENC_KEY_FILE" -out "$BACKUP_DIR/napoli_db_$TIMESTAMP.sql.gz.enc"
 
@@ -124,5 +135,5 @@ echo "Backup successful: $BACKUP_DIR/napoli_db_$TIMESTAMP.sql.gz.enc ($FILESIZE 
 ### 4.2 Automated Restore Verification Procedure
 ```bash
 # To test backup integrity without affecting production:
-openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$ENC_KEY_FILE" -in "$BACKUP_FILE" | gunzip | docker exec -i napoli-postgres-test psql -U napoli_user -d napoli_test_db
+openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$ENC_KEY_FILE" -in "$BACKUP_FILE" | gunzip | docker exec -i napoli-postgres-test psql -U napoli_prod_user -d napoli_test_db
 ```

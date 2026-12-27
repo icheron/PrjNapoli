@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { memoryStore, AuditEventRecord } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { AuditStatus } from '../common/types.js';
 import { config } from '../config/index.js';
 
@@ -56,6 +57,7 @@ export class AuditService {
     };
 
     memoryStore.auditEvents.push(event);
+    await PostgresSync.saveAuditEvent(event);
     return event;
   }
 

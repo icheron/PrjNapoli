@@ -1,4 +1,5 @@
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { AssessmentClientStatus, ScoringWorkflowStatus, AssignmentStatus, UserRole } from '../common/types.js';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../common/errors.js';
 import { AuditService } from './audit.service.js';
@@ -62,9 +63,13 @@ export class AssessmentRunnerService {
     if (attempt.assessmentStatus === AssessmentClientStatus.NEW) {
       attempt.assessmentStatus = AssessmentClientStatus.IN_PROGRESS;
       attempt.startedAt = new Date();
+      void PostgresSync.saveAttempt(attempt).catch(() => {});
 
       const assignment = memoryStore.testAssignments.get(attempt.assignmentId);
-      if (assignment) assignment.status = AssignmentStatus.IN_PROGRESS;
+      if (assignment) {
+        assignment.status = AssignmentStatus.IN_PROGRESS;
+        void PostgresSync.saveAssignment(assignment).catch(() => {});
+      }
     }
 
     return {
@@ -111,8 +116,9 @@ export class AssessmentRunnerService {
         existing.answerValue = val;
         existing.revision += 1;
         existing.updatedAt = now;
+        await PostgresSync.saveAnswer(existing);
       } else {
-        memoryStore.assessmentAnswers.set(key, {
+        const answer = {
           id: `${attemptId}_${qId}`,
           attemptId,
           questionId: qId,
@@ -121,7 +127,9 @@ export class AssessmentRunnerService {
           revision: 1,
           createdAt: now,
           updatedAt: now
-        });
+        };
+        memoryStore.assessmentAnswers.set(key, answer);
+        await PostgresSync.saveAnswer(answer);
       }
       savedCount += 1;
     }
@@ -132,6 +140,7 @@ export class AssessmentRunnerService {
     }
 
     attempt.lastSavedAt = now;
+    await PostgresSync.saveAttempt(attempt);
 
     return { savedCount, lastSavedAt: now };
   }
@@ -204,11 +213,13 @@ export class AssessmentRunnerService {
     attempt.submittedAt = now;
     attempt.isLocked = true;
     attempt.ipAddress = ipAddress || null;
+    await PostgresSync.saveAttempt(attempt);
 
     const assignment = memoryStore.testAssignments.get(attempt.assignmentId);
     if (assignment) {
       assignment.status = AssignmentStatus.COMPLETED;
       assignment.completedAt = now;
+      await PostgresSync.saveAssignment(assignment);
     }
 
     await AuditService.log({

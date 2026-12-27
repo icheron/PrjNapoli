@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { UserRole, UserStatus } from '../common/types.js';
 import { BadRequestError, ForbiddenError, NotFoundError, ConflictError } from '../common/errors.js';
 import { SecurityService } from './security.service.js';
@@ -36,7 +37,9 @@ export class UserService {
   public static async bootstrapSuperAdmins(): Promise<{ email: string; activationToken: string }[]> {
     const rawEmails = config.INITIAL_SUPERADMIN_EMAILS.split(',').map(e => e.trim().toLowerCase());
     const generatedInvitations: { email: string; activationToken: string }[] = [];
-    const tokensFilePath = path.resolve(process.cwd(), '.bootstrap_tokens.json');
+    const tokensFilePath = process.env.BOOTSTRAP_TOKENS_PATH
+      ? path.resolve(process.env.BOOTSTRAP_TOKENS_PATH)
+      : path.resolve(process.cwd(), '.bootstrap_tokens.json');
 
     let savedTokens: Record<string, string> = {};
     if (fs.existsSync(tokensFilePath)) {
@@ -84,6 +87,7 @@ export class UserService {
       };
 
       memoryStore.users.set(superAdmin.id, superAdmin);
+      await PostgresSync.saveUser(superAdmin);
 
       await AuditService.log({
         userId: null,
@@ -98,6 +102,7 @@ export class UserService {
     }
 
     try {
+      fs.mkdirSync(path.dirname(tokensFilePath), { recursive: true });
       fs.writeFileSync(tokensFilePath, JSON.stringify(savedTokens, null, 2), 'utf8');
     } catch {}
 
@@ -189,6 +194,7 @@ export class UserService {
     };
 
     memoryStore.users.set(newUser.id, newUser);
+    await PostgresSync.saveUser(newUser);
 
     await AuditService.log({
       userId: creator.id,
@@ -228,12 +234,14 @@ export class UserService {
     const oldStatus = target.status;
     target.status = newStatus;
     target.updatedAt = new Date();
+    await PostgresSync.saveUser(target);
 
     // If deactivated, revoke all active sessions for this user
     if (newStatus === UserStatus.INACTIVE || newStatus === UserStatus.SUSPENDED) {
       for (const session of memoryStore.sessions.values()) {
         if (session.userId === targetUserId) {
           session.isRevoked = true;
+          await PostgresSync.saveSession(session);
         }
       }
     }

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { z } from 'zod';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { TestVersionStatus, UserRole } from '../common/types.js';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../common/errors.js';
 import { AuditService } from './audit.service.js';
@@ -218,6 +219,7 @@ export class TestEngineService {
         updatedAt: new Date()
       };
       memoryStore.testDefinitions.set(testHeader.id, testHeader);
+      await PostgresSync.saveTestDefinition(testHeader);
     }
 
     // Check if this exact version already exists
@@ -236,6 +238,7 @@ export class TestEngineService {
       existingVersion.status = TestVersionStatus.VALIDATED;
       existingVersion.supportedLanguages = def.test.languages;
       existingVersion.createdAt = new Date();
+      await PostgresSync.saveTestVersion(existingVersion);
 
       await AuditService.log({
         userId: actor.id,
@@ -264,6 +267,7 @@ export class TestEngineService {
     };
 
     memoryStore.testVersions.set(newVersion.id, newVersion);
+    await PostgresSync.saveTestVersion(newVersion);
 
     await AuditService.log({
       userId: actor.id,
@@ -301,6 +305,7 @@ export class TestEngineService {
     version.isImmutable = true;
     version.publishedAt = new Date();
     version.publishedById = actor.id;
+    await PostgresSync.saveTestVersion(version);
 
     await AuditService.log({
       userId: actor.id,
@@ -329,6 +334,7 @@ export class TestEngineService {
     if (!version) throw new NotFoundError('Test version not found');
 
     version.status = TestVersionStatus.RETIRED;
+    await PostgresSync.saveTestVersion(version);
 
     await AuditService.log({
       userId: actor.id,

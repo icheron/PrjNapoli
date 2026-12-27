@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { ScoringWorkflowStatus, ScoringType, UserRole } from '../common/types.js';
 import { BadRequestError, NotFoundError, ForbiddenError } from '../common/errors.js';
 import { AuditService } from './audit.service.js';
@@ -75,9 +76,14 @@ export class ScoringService {
       attempt.scoringStatus = ScoringWorkflowStatus.DONE;
       scoringRecord.finalScoresJson = autoScores;
       scoringRecord.completedAt = new Date();
-      this.generateResultReport(attemptId, scoringRecord.id, null);
+      await PostgresSync.saveScoringRecord(scoringRecord);
+      await PostgresSync.saveAttempt(attempt);
+      const report = this.generateResultReport(attemptId, scoringRecord.id, null);
+      await PostgresSync.saveResultReport(report);
     } else {
       attempt.scoringStatus = ScoringWorkflowStatus.PENDING_SCORING;
+      await PostgresSync.saveScoringRecord(scoringRecord);
+      await PostgresSync.saveAttempt(attempt);
     }
 
     await AuditService.log({
@@ -189,6 +195,8 @@ export class ScoringService {
 
     record.scorerId = scorer.id;
     attempt.scoringStatus = ScoringWorkflowStatus.STARTED;
+    await PostgresSync.saveScoringRecord(record);
+    await PostgresSync.saveAttempt(attempt);
 
     await AuditService.log({
       userId: scorer.id,
@@ -219,6 +227,8 @@ export class ScoringService {
     if (data.clinicalNotes !== undefined) record.clinicalNotes = data.clinicalNotes;
 
     attempt.scoringStatus = ScoringWorkflowStatus.IN_PROGRESS;
+    await PostgresSync.saveScoringRecord(record);
+    await PostgresSync.saveAttempt(attempt);
 
     await AuditService.log({
       userId: scorer.id,
@@ -262,7 +272,11 @@ export class ScoringService {
       record.completedAt = new Date();
     }
 
+    await PostgresSync.saveScoringRecord(record);
+    await PostgresSync.saveAttempt(attempt);
+
     const report = this.generateResultReport(attemptId, record.id, scorer.id);
+    await PostgresSync.saveResultReport(report);
 
     await AuditService.log({
       userId: scorer.id,
@@ -292,7 +306,7 @@ export class ScoringService {
       reportNumber,
       scoringRecordId,
       attemptId,
-      generatedById: generatedById || 'SYSTEM',
+      generatedById: generatedById || null,
       filePath: `/secure_vault/reports/${reportNumber}.pdf`,
       fileHash,
       downloadCount: 0,

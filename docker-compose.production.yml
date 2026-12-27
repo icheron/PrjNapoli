@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -7,7 +5,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-napoli_prod_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.production}
       POSTGRES_DB: ${POSTGRES_DB:-napoli_prod_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -22,18 +20,20 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: ../docker/Dockerfile.backend
+      context: .
+      dockerfile: docker/Dockerfile.backend
     container_name: napoli-backend
     restart: always
     environment:
       NODE_ENV: production
       PORT: 4000
       APP_DOMAIN: ${APP_DOMAIN:-www.rvrconsult.com}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-napoli_prod_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-napoli_prod_db}?schema=public
-      SESSION_SECRET: ${SESSION_SECRET}
-      CSRF_SECRET: ${CSRF_SECRET}
-      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      API_BASE_URL: ${API_BASE_URL:-https://www.rvrconsult.com/api/v1}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-https://www.rvrconsult.com}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-napoli_prod_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.production}@postgres:5432/${POSTGRES_DB:-napoli_prod_db}?schema=public
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env.production}
+      CSRF_SECRET: ${CSRF_SECRET:?CSRF_SECRET must be set in .env.production}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY:?MASTER_ENCRYPTION_KEY must be set in .env.production}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -42,6 +42,8 @@ services:
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-NAPOLI Assessment Platform}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-info@rvrconsult.com}
       INITIAL_SUPERADMIN_EMAILS: ${INITIAL_SUPERADMIN_EMAILS:-Constanciai@gmail.com,i.constancia@rvrconsult.com}
+      BOOTSTRAP_TOKENS_PATH: ${BOOTSTRAP_TOKENS_PATH:-/app/secure_vault/.bootstrap_tokens.json}
+      AUDIT_GENESIS_PREV_HASH: ${AUDIT_GENESIS_PREV_HASH:-0000000000000000000000000000000000000000000000000000000000000000}
     volumes:
       - secure_vault:/app/secure_vault
     depends_on:
@@ -52,8 +54,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
-      dockerfile: ../docker/Dockerfile.frontend
+      context: .
+      dockerfile: docker/Dockerfile.frontend
     container_name: napoli-frontend
     restart: always
     environment:
@@ -87,9 +89,9 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-napoli_prod_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.production}
       POSTGRES_DB: ${POSTGRES_DB:-napoli_prod_db}
-      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:?BACKUP_ENCRYPTION_KEY must be set in .env.production}
     volumes:
       - ./docker/backup_and_verify.sh:/backup_and_verify.sh:ro
       - backup_storage:/backups
@@ -98,7 +100,7 @@ services:
         condition: service_healthy
     networks:
       - napoli_internal
-    entrypoint: ["/bin/sh", "-c", "echo '0 2 * * * /backup_and_verify.sh >> /var/log/backup.log 2>&1' | crontab - && crond -f -L /var/log/cron.log"]
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache openssl >/dev/null && echo '0 2 * * * /bin/sh /backup_and_verify.sh >> /var/log/backup.log 2>&1' | crontab - && crond -f -L /var/log/cron.log"]
 
 volumes:
   postgres_data:

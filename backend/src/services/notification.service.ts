@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { memoryStore } from '../db/datastore.js';
 import { config } from '../config/index.js';

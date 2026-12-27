@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { AssignmentPriority, AssignmentStatus, AssessmentClientStatus, ScoringWorkflowStatus, UserRole, UserStatus } from '../common/types.js';
 import { BadRequestError, NotFoundError, ForbiddenError, ConflictError } from '../common/errors.js';
 import { AuditService } from './audit.service.js';
@@ -81,6 +82,7 @@ export class AssignmentService {
     };
 
     memoryStore.testAssignments.set(assignment.id, assignment);
+    await PostgresSync.saveAssignment(assignment);
 
     // Instantiate corresponding assessment attempt
     const attempt = {
@@ -100,6 +102,7 @@ export class AssignmentService {
     };
 
     memoryStore.assessmentAttempts.set(attempt.id, attempt);
+    await PostgresSync.saveAttempt(attempt);
 
     await AuditService.log({
       userId: actor.id,
@@ -187,10 +190,12 @@ export class AssignmentService {
     }
 
     assignment.status = AssignmentStatus.CANCELLED;
+    await PostgresSync.saveAssignment(assignment);
 
     const attempt = Array.from(memoryStore.assessmentAttempts.values()).find(a => a.assignmentId === assignmentId);
     if (attempt) {
       attempt.isLocked = true;
+      await PostgresSync.saveAttempt(attempt);
     }
 
     await AuditService.log({

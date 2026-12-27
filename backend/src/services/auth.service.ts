@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { memoryStore } from '../db/datastore.js';
+import { PostgresSync } from '../db/postgres-sync.js';
 import { UserRole, UserStatus } from '../common/types.js';
-import { BadRequestError, UnauthorizedError, ForbiddenError } from '../common/errors.js';
+import { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError } from '../common/errors.js';
 import { SecurityService } from './security.service.js';
 import { AuditService } from './audit.service.js';
 import { UserService, UserRecord } from './user.service.js';
@@ -57,6 +58,7 @@ export class AuthService {
     if (params.lastName) user.lastName = params.lastName;
     user.updatedAt = new Date();
 
+    await PostgresSync.saveUser(user);
     memoryStore.saveToFile();
 
     await AuditService.log({
@@ -140,6 +142,7 @@ export class AuthService {
       // Store temp token in session or cache for 5 minutes
       twoFactor.temp2faToken = SecurityService.sha256(temp2faToken);
       twoFactor.temp2faExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+      await PostgresSync.saveTwoFactor(twoFactor);
 
       const { passwordHash, activationToken, passwordResetToken, ...safeUser } = user;
       return {
@@ -152,6 +155,7 @@ export class AuthService {
     // Create session
     const sessionToken = await this.createSession(user.id, params.ipAddress, params.userAgent);
     user.lastLoginAt = new Date();
+    await PostgresSync.saveUser(user);
 
     await AuditService.log({
       userId: user.id,
@@ -207,9 +211,11 @@ export class AuthService {
     // Invalidate temp challenge
     twoFactorSetting.temp2faToken = null;
     twoFactorSetting.temp2faExpiresAt = null;
+    await PostgresSync.saveTwoFactor(twoFactorSetting);
 
     const sessionToken = await this.createSession(user.id, params.ipAddress, params.userAgent);
     user.lastLoginAt = new Date();
+    await PostgresSync.saveUser(user);
 
     await AuditService.log({
       userId: user.id,
@@ -244,6 +250,7 @@ export class AuthService {
     };
 
     memoryStore.sessions.set(session.id, session);
+    await PostgresSync.saveSession(session);
     return rawToken;
   }
 
@@ -263,6 +270,7 @@ export class AuthService {
     const user = memoryStore.users.get(session.userId);
     if (!user || user.status !== UserStatus.ACTIVE) {
       session.isRevoked = true;
+      void PostgresSync.saveSession(session).catch(() => {});
       throw new UnauthorizedError('User account is inactive or disabled');
     }
 
@@ -277,6 +285,7 @@ export class AuthService {
     const session = Array.from(memoryStore.sessions.values()).find(s => s.tokenHash === tokenHash);
     if (session) {
       session.isRevoked = true;
+      await PostgresSync.saveSession(session);
       await AuditService.log({
         userId,
         role: 'USER',
@@ -294,6 +303,7 @@ export class AuthService {
     for (const session of memoryStore.sessions.values()) {
       if (session.userId === userId) {
         session.isRevoked = true;
+        await PostgresSync.saveSession(session);
       }
     }
     await AuditService.log({
