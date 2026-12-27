@@ -1,0 +1,37 @@
+# Multi-Stage Production Dockerfile for NAPOLI Frontend
+FROM node:20-bookworm-slim AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY tsconfig.json ./
+COPY tailwind.config.js ./
+COPY postcss.config.js ./
+COPY next.config.mjs ./
+
+RUN npm ci
+COPY src ./src/
+COPY public ./public/
+
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+# Runner
+FROM node:20-bookworm-slim AS runner
+
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/next.config.mjs ./
+
+USER node
+
+EXPOSE 3000
+
+CMD ["npx", "next", "start", "-p", "3000"]

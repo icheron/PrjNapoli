@@ -1,0 +1,26 @@
+{
+  "name": "napoli-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NAPOLI-01A: Psychological Assessment Management Platform",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run --workspace=backend dev",
+    "dev:frontend": "npm run --workspace=frontend dev",
+    "build:backend": "npm run --workspace=backend build",
+    "build:frontend": "npm run --workspace=frontend build",
+    "test:backend": "npm run --workspace=backend test",
+    "test": "npm run --workspace=backend test"
+  },
+  "keywords": [
+    "psychological-assessment",
+    "dynamic-test-engine",
+    "iso27001",
+    "rbac"
+  ],
+  "author": "Antigravity Architecture Team",
+  "license": "UNLICENSED"
+}

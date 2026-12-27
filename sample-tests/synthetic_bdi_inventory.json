@@ -1,0 +1,194 @@
+{
+  "schema_version": "1.0",
+  "test": {
+    "code": "SYNTH-BDI-2026",
+    "version": "1.0.0",
+    "name": {
+      "en": "Synthetic Clinical Distress Inventory",
+      "nl": "Synthetische Klinische Distress Vragenlijst",
+      "pap": "Inventario Sintétiko di Distress Klíniko",
+      "es": "Inventario Sintético de Malestar Clínico"
+    },
+    "description": {
+      "en": "Standardized evaluation of affective and somatic distress indicators over the preceding two weeks.",
+      "nl": "Gestandaardiseerde evaluatie van affectieve en somatische distressindicatoren over de afgelopen twee weken.",
+      "pap": "Evaluashon standartisá di indikadornan afektivo i somátiko durante e último dos siman.",
+      "es": "Evaluación estandarizada de indicadores afectivos y somáticos de malestar durante las últimas dos semanas."
+    },
+    "category": "Clinical",
+    "publisher": "NAPOLI Standard Assessment Library",
+    "estimated_minutes": 15,
+    "languages": ["en", "nl", "pap", "es"],
+    "instructions": {
+      "en": "Please read each item carefully and select the response that best describes your experience during the past 14 days, including today.",
+      "nl": "Lees elk item aandachtig door en kies het antwoord dat uw ervaring gedurende de afgelopen 14 dagen het beste beschrijft.",
+      "pap": "Por fabor lesa kada pregunta kuidadosamente i skohe e kontesta ku mihó ta deskribí bo eksperensia durante e último 14 dianan.",
+      "es": "Por favor lea cada ítem detenidamente y seleccione la respuesta que mejor describa su experiencia durante los últimos 14 días."
+    },
+    "default_result_policy": {
+      "can_view_results": false,
+      "can_download_pdf": false,
+      "requires_professional_approval": true,
+      "access_window_days": 30
+    }
+  },
+  "sections": [
+    {
+      "id": "section_cognitive_affective",
+      "title": {
+        "en": "Cognitive & Affective State",
+        "nl": "Cognitieve & Affectieve Toestand",
+        "pap": "Estado Kognitivo i Afektivo",
+        "es": "Estado Cognitivo y Afectivo"
+      },
+      "description": {
+        "en": "Reflect on your mood, outlook, and sense of well-being.",
+        "nl": "Denk na over uw stemming, vooruitzichten en gevoel van welzijn.",
+        "pap": "Reflehá riba bo estado di animo, perspektiva i bienestar.",
+        "es": "Reflexione sobre su estado de ánimo, perspectivas y bienestar."
+      },
+      "questions": [
+        {
+          "id": "Q_MOOD_01",
+          "type": "single_choice",
+          "required": true,
+          "scale_dimension": "AFFECTIVE_SCALE",
+          "text": {
+            "en": "Sadness or Low Mood",
+            "nl": "Neerslachtigheid of Somberheid",
+            "pap": "Tristesa òf Ánimo Abou",
+            "es": "Tristeza o Ánimo Bajo"
+          },
+          "options": [
+            { "value": 0, "numeric_weight": 0, "label": { "en": "I do not feel sad or down.", "nl": "Ik voel me niet verdrietig of somber.", "pap": "Mi no ta sinti mi tristu ni deprimí.", "es": "No me siento triste ni desanimado." } },
+            { "value": 1, "numeric_weight": 1, "label": { "en": "I feel sad much of the time.", "nl": "Ik voel me een groot deel van de tijd verdrietig.", "pap": "Mi ta sinti mi tristu hopi biaha.", "es": "Me siento triste gran parte del tiempo." } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "I am sad all the time and can't snap out of it.", "nl": "Ik voel me voortdurend verdrietig en kom er niet uit.", "pap": "Mi ta tristu tur momento i no por kita esaki.", "es": "Estoy triste todo el tiempo y no puedo salir de ello." } },
+            { "value": 3, "numeric_weight": 3, "label": { "en": "I am so sad or unhappy that I can't stand it.", "nl": "Ik ben zo verdrietig dat ik het nauwelijks kan verdragen.", "pap": "Mi ta asina tristu ku mi no por soport'é.", "es": "Estoy tan triste que no puedo soportarlo." } }
+          ]
+        },
+        {
+          "id": "Q_PESSIMISM_02",
+          "type": "single_choice",
+          "required": true,
+          "scale_dimension": "AFFECTIVE_SCALE",
+          "text": {
+            "en": "Outlook Toward the Future",
+            "nl": "Toekomstperspectief",
+            "pap": "Perspektiva pa Futuro",
+            "es": "Perspectiva hacia el Futuro"
+          },
+          "options": [
+            { "value": 0, "numeric_weight": 0, "label": { "en": "I am not discouraged about my future.", "nl": "Ik zie de toekomst met vertrouwen tegemoet.", "pap": "Mi no ta desanimá tokante mi futuro.", "es": "No me siento desanimado sobre mi futuro." } },
+            { "value": 1, "numeric_weight": 1, "label": { "en": "I feel more discouraged about my future than I used to.", "nl": "Ik voel me meer ontmoedigd over de toekomst dan voorheen.", "pap": "Mi ta sinti mi mas desanimá tokante mi futuro ku ántes.", "es": "Me siento más desanimado sobre mi futuro que antes." } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "I do not expect things to work out for me.", "nl": "Ik verwacht niet dat dingen voor mij goed aflopen.", "pap": "Mi no ta spera ku kosnan lo sali bon pa mi.", "es": "No espero que las cosas salgan bien para mí." } },
+            { "value": 3, "numeric_weight": 3, "label": { "en": "I feel my future is hopeless and will only get worse.", "nl": "Ik heb het gevoel dat mijn toekomst hopeloos is en alleen maar erger wordt.", "pap": "Mi ta sinti ku mi futuro no tin speransa i lo bira pió.", "es": "Siento que mi futuro es desesperanzador y solo empeorará." } }
+          ]
+        },
+        {
+          "id": "Q_SATISFACTION_03",
+          "type": "single_choice",
+          "required": true,
+          "scale_dimension": "AFFECTIVE_SCALE",
+          "reverse_scored": true,
+          "text": {
+            "en": "Sense of Purpose and Gratification",
+            "nl": "Gevoel van Betekenis en Voldoening",
+            "pap": "Sentidonan di Propósito i Gratifkashon",
+            "es": "Sentido de Propósito y Satisfacción"
+          },
+          "options": [
+            { "value": 3, "numeric_weight": 3, "label": { "en": "I derive frequent pleasure and enjoyment from my daily activities.", "nl": "Ik beleef regelmatig plezier aan mijn dagelijkse activiteiten.", "pap": "Mi ta haña placer i goso frekuente den mi aktividatnan diario.", "es": "Obtengo placer y satisfacción frecuente de mis actividades diarias." } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "I don't enjoy things as much as I used to.", "nl": "Ik geniet minder van dingen dan vroeger.", "pap": "Mi no ta disfrutá di kosnan manera ántes.", "es": "No disfruto de las cosas tanto como solía." } },
+            { "value": 1, "numeric_weight": 1, "label": { "en": "I get very little satisfaction from the things I do.", "nl": "Ik haal nauwelijks voldoening uit wat ik doe.", "pap": "Mi ta haña masha tiki satisfakshon for di loke mi ta hasi.", "es": "Obtengo muy poca satisfacción de las cosas que hago." } },
+            { "value": 0, "numeric_weight": 0, "label": { "en": "I get no satisfaction at all from anything.", "nl": "Ik beleef nergens meer enige voldoening aan.", "pap": "Mi no ta haña niun satisfakshon for di nada.", "es": "No obtengo ninguna satisfacción de nada." } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section_somatic_vegetative",
+      "title": {
+        "en": "Somatic & Vegetative Patterns",
+        "nl": "Somatische & Vegetatieve Patronen",
+        "pap": "Patronnan Somátiko i Fisiko",
+        "es": "Patrones Somáticos y Vegetativos"
+      },
+      "description": {
+        "en": "Physical signs of stress, fatigue, and sleep consistency.",
+        "nl": "Lichamelijke tekenen van stress, vermoeidheid en slaapritme.",
+        "pap": "Señanan físiko di stress, fatiga i patron di soño.",
+        "es": "Signos físicos de estrés, fatiga y regularidad del sueño."
+      },
+      "questions": [
+        {
+          "id": "Q_SLEEP_04",
+          "type": "single_choice",
+          "required": true,
+          "scale_dimension": "SOMATIC_SCALE",
+          "text": {
+            "en": "Sleep Pattern Changes",
+            "nl": "Veranderingen in het Slaappatroon",
+            "pap": "Kambionan den Patron di Soño",
+            "es": "Cambios en el Patrón de Sueño"
+          },
+          "options": [
+            { "value": 0, "numeric_weight": 0, "label": { "en": "I have not experienced any change in my sleeping patterns.", "nl": "Ik ervaar geen verandering in mijn slaappatroon.", "pap": "Mi no a eksperensiá ningun kambio den mi soño.", "es": "No he experimentado ningún cambio en mi patrón de sueño." } },
+            { "value": 1, "numeric_weight": 1, "label": { "en": "I sleep somewhat more or somewhat less than usual.", "nl": "Ik slaap iets meer of iets minder dan gewoonlijk.", "pap": "Mi ta drumi un tiki mas òf un tiki ménos ku kustumber.", "es": "Duermo algo más o algo menos de lo habitual." } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "I wake up 1-2 hours earlier and find it hard to get back to sleep.", "nl": "Ik word 1-2 uur vroeger wakker en kan moeilijk weer inslapen.", "pap": "Mi ta lanta 1-2 ora mas trempan i ta difísil pa drumi bèk.", "es": "Me despierto 1-2 horas antes y me cuesta volver a dormir." } },
+            { "value": 3, "numeric_weight": 3, "label": { "en": "I wake up several hours early and cannot sleep at all.", "nl": "Ik word uren te vroeg wakker en kan helemaal niet meer slapen.", "pap": "Mi ta lanta varios ora mas trempan i no por drumi mas.", "es": "Me despierto varias horas antes y no puedo dormir nada." } }
+          ]
+        },
+        {
+          "id": "Q_FATIGUE_05",
+          "type": "likert_scale",
+          "required": true,
+          "scale_dimension": "SOMATIC_SCALE",
+          "text": {
+            "en": "Fatigue or Loss of Energy",
+            "nl": "Vermoeidheid of Energieverlies",
+            "pap": "Kansansio òf Pèrdida di Energia",
+            "es": "Fatiga o Pérdida de Energía"
+          },
+          "options": [
+            { "value": 0, "numeric_weight": 0, "label": { "en": "No fatigue", "nl": "Geen vermoeidheid", "pap": "Sin kansansio", "es": "Sin fatiga" } },
+            { "value": 1, "numeric_weight": 1, "label": { "en": "Mild fatigue", "nl": "Lichte vermoeidheid", "pap": "Kansansio leve", "es": "Fatiga leve" } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "Moderate fatigue", "nl": "Matige vermoeidheid", "pap": "Kansansio moderá", "es": "Fatiga moderada" } },
+            { "value": 3, "numeric_weight": 3, "label": { "en": "Severe exhaustion", "nl": "Ernstige uitputting", "pap": "Kansansio severo", "es": "Agotamiento severo" } }
+          ]
+        },
+        {
+          "id": "Q_HEALTH_CONCERN_06",
+          "type": "yes_no",
+          "required": true,
+          "scale_dimension": "SOMATIC_SCALE",
+          "text": {
+            "en": "Are you noticeably more worried about physical aches or health problems?",
+            "nl": "Maakt u zich merkbaar meer zorgen over lichamelijke pijntjes of gezondheidsproblemen?",
+            "pap": "Bo ta preokupá notabelmente mas pa doló físiko òf problemanan di salú?",
+            "es": "¿Está notablemente más preocupado por molestias físicas o problemas de salud?"
+          },
+          "options": [
+            { "value": "no", "numeric_weight": 0, "label": { "en": "No", "nl": "Nee", "pap": "Nò", "es": "No" } },
+            { "value": "yes", "numeric_weight": 2, "label": { "en": "Yes", "nl": "Ja", "pap": "Sí", "es": "Sí" } }
+          ]
+        },
+        {
+          "id": "Q_HEALTH_DETAIL_06A",
+          "type": "free_text",
+          "required": false,
+          "visibility_rule": {
+            "operator": "EQUALS",
+            "field": "Q_HEALTH_CONCERN_06",
+            "value": "yes"
+          },
+          "text": {
+            "en": "Please briefly describe the physical symptoms you have noticed:",
+            "nl": "Beschrijf kort welke lichamelijke symptomen u heeft opgemerkt:",
+            "pap": "Por fabor deskribí brevemente e síntomanan físiko ku bo a nota:",
+            "es": "Describa brevemente los síntomas físicos que ha notado:"
+          }
+        }
+      ]
+    }
+  ]
+}

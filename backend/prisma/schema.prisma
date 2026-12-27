@@ -1,0 +1,419 @@
+// NAPOLI-01A Prisma Relational Database Schema
+// Production: PostgreSQL
+// Development / Testing: PostgreSQL or SQLite
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  SCORING_PROFESSIONAL
+  CLIENT
+}
+
+enum UserStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum TwoFactorMethod {
+  TOTP
+  EMAIL_OTP
+}
+
+enum TestVersionStatus {
+  DRAFT
+  VALIDATED
+  PUBLISHED
+  RETIRED
+}
+
+enum ScoringType {
+  AUTOMATIC
+  MANUAL
+  HYBRID
+}
+
+enum AssignmentPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum AssignmentStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum AssessmentClientStatus {
+  NEW
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ScoringWorkflowStatus {
+  PENDING_SCORING
+  STARTED
+  IN_PROGRESS
+  DONE
+}
+
+enum PolicyScope {
+  GLOBAL
+  TEST
+  GROUP
+  CLIENT
+  ASSIGNMENT
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+}
+
+enum NotificationType {
+  NEW_ASSIGNMENT
+  REMINDER
+  DUE_DATE
+  COMPLETION_CONFIRM
+  RESULT_AVAILABLE
+  PASSWORD_RESET
+  ADMIN_INVITATION
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum AuditStatus {
+  SUCCESS
+  FAILURE
+}
+
+model User {
+  id                         String       @id @default(uuid())
+  username                   String?      @unique
+  email                      String?      @unique
+  passwordHash               String
+  role                       UserRole
+  firstName                  String
+  lastName                   String
+  status                     UserStatus   @default(ACTIVE)
+  preferredLanguage          String       @default("en")
+  activationToken            String?
+  activationExpiresAt        DateTime?
+  passwordResetToken         String?
+  passwordResetExpiresAt     DateTime?
+  lastLoginAt                DateTime?
+  createdAt                  DateTime     @default(now())
+  updatedAt                  DateTime     @updatedAt
+
+  sessions                   Session[]
+  twoFactorSetting           TwoFactorSetting?
+  groupMemberships           GroupMember[]
+  createdGroups              Group[]              @relation("GroupCreator")
+  createdTests               TestDefinition[]     @relation("TestCreator")
+  publishedVersions          TestVersion[]        @relation("VersionPublisher")
+  givenAssignments           TestAssignment[]     @relation("AssignmentCreator")
+  clientAssignments          TestAssignment[]     @relation("ClientAssignments")
+  assessmentAttempts         AssessmentAttempt[]  @relation("ClientAttempts")
+  scoredRecords              ScoringRecord[]      @relation("AssignedScorer")
+  approvedRecords            ScoringRecord[]      @relation("ScorerApprover")
+  generatedReports           ResultReport[]       @relation("ReportGenerator")
+  auditEvents                AuditEvent[]
+  notifications              Notification[]
+  statusHistoryChanges       AssessmentStatusHistory[]
+
+  @@index([role, status])
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  tokenHash  String   @unique
+  ipAddress  String?
+  userAgent  String?
+  isRevoked  Boolean  @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRevoked])
+}
+
+model TwoFactorSetting {
+  id                     String           @id @default(uuid())
+  userId                 String           @unique
+  method                 TwoFactorMethod  @default(TOTP)
+  secretEncrypted        String
+  isEnabled              Boolean          @default(false)
+  tempEmailCodeHash      String?
+  tempEmailCodeExpiresAt DateTime?
+
+  user                   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Group {
+  id                   String               @id @default(uuid())
+  code                 String               @unique
+  name                 String
+  description          String?
+  isActive             Boolean              @default(true)
+  createdById          String
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  createdBy            User                 @relation("GroupCreator", fields: [createdById], references: [id])
+  members              GroupMember[]
+  assignments          TestAssignment[]
+  policies             ResultAccessPolicy[]
+}
+
+model GroupMember {
+  id        String   @id @default(uuid())
+  groupId   String
+  userId    String
+  joinedAt  DateTime @default(now())
+
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model TestDefinition {
+  id          String        @id @default(uuid())
+  code        String        @unique
+  category    String
+  publisher   String?
+  isActive    Boolean       @default(true)
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  createdBy   User          @relation("TestCreator", fields: [createdById], references: [id])
+  versions    TestVersion[]
+}
+
+model TestVersion {
+  id                 String            @id @default(uuid())
+  testDefinitionId   String
+  versionString      String
+  status             TestVersionStatus @default(DRAFT)
+  schemaJson         Json
+  supportedLanguages String[]
+  publishedAt        DateTime?
+  publishedById      String?
+  isImmutable        Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+
+  testDefinition     TestDefinition    @relation(fields: [testDefinitionId], references: [id], onDelete: Restrict)
+  publishedBy        User?             @relation("VersionPublisher", fields: [publishedById], references: [id])
+  scoringDefinition  ScoringDefinition?
+  assignments        TestAssignment[]
+  attempts           AssessmentAttempt[]
+
+  @@unique([testDefinitionId, versionString])
+}
+
+model ScoringDefinition {
+  id               String       @id @default(uuid())
+  testVersionId    String       @unique
+  scoringType      ScoringType  @default(AUTOMATIC)
+  algorithmVersion String
+  rulesJson        Json
+  requiresApproval Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+
+  testVersion      TestVersion  @relation(fields: [testVersionId], references: [id], onDelete: Restrict)
+}
+
+model TestAssignment {
+  id            String             @id @default(uuid())
+  clientId      String
+  testVersionId String
+  groupId       String?
+  assignedById  String
+  priority      AssignmentPriority @default(NORMAL)
+  dueDate       DateTime?
+  status        AssignmentStatus   @default(PENDING)
+  assignedAt    DateTime           @default(now())
+  completedAt   DateTime?
+
+  client        User               @relation("ClientAssignments", fields: [clientId], references: [id], onDelete: Restrict)
+  testVersion   TestVersion        @relation(fields: [testVersionId], references: [id], onDelete: Restrict)
+  group         Group?             @relation(fields: [groupId], references: [id])
+  assignedBy    User               @relation("AssignmentCreator", fields: [assignedById], references: [id])
+  attempt       AssessmentAttempt?
+  policies      ResultAccessPolicy[]
+
+  @@index([clientId, status])
+}
+
+model AssessmentAttempt {
+  id                   String                 @id @default(uuid())
+  assignmentId         String                 @unique
+  clientId             String
+  testVersionId        String
+  assessmentStatus     AssessmentClientStatus @default(NEW)
+  scoringStatus        ScoringWorkflowStatus  @default(PENDING_SCORING)
+  currentSectionIndex  Int                    @default(0)
+  currentPageIndex     Int                    @default(0)
+  startedAt            DateTime?
+  submittedAt          DateTime?
+  lastSavedAt          DateTime               @default(now())
+  isLocked             Boolean                @default(false)
+  ipAddress            String?
+
+  assignment           TestAssignment         @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  client               User                   @relation("ClientAttempts", fields: [clientId], references: [id])
+  testVersion          TestVersion            @relation(fields: [testVersionId], references: [id])
+  answers              AssessmentAnswer[]
+  statusHistory        AssessmentStatusHistory[]
+  scoringRecord        ScoringRecord?
+  resultReports        ResultReport[]
+
+  @@index([clientId, assessmentStatus])
+  @@index([scoringStatus])
+}
+
+model AssessmentAnswer {
+  id          String            @id @default(uuid())
+  attemptId   String
+  questionId  String
+  sectionId   String
+  answerValue Json
+  revision    Int               @default(1)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  attempt     AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+}
+
+model AssessmentStatusHistory {
+  id             String            @id @default(uuid())
+  attemptId      String
+  previousStatus String
+  newStatus      String
+  statusDomain   String            // "ASSESSMENT" or "SCORING"
+  changedById    String?
+  notes          String?
+  createdAt      DateTime          @default(now())
+
+  attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  changedBy      User?             @relation(fields: [changedById], references: [id])
+}
+
+model ScoringRecord {
+  id               String            @id @default(uuid())
+  attemptId        String            @unique
+  scorerId         String?
+  autoScoresJson   Json?
+  manualScoresJson Json?
+  finalScoresJson  Json?
+  clinicalNotes    String?
+  isApproved       Boolean           @default(false)
+  approvedById     String?
+  approvedAt       DateTime?
+  completedAt      DateTime?
+
+  attempt          AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  scorer           User?             @relation("AssignedScorer", fields: [scorerId], references: [id])
+  approvedBy       User?             @relation("ScorerApprover", fields: [approvedById], references: [id])
+  reports          ResultReport[]
+}
+
+model ResultAccessPolicy {
+  id                           String          @id @default(uuid())
+  scopeType                    PolicyScope
+  targetId                     String?
+  canViewResults               Boolean         @default(false)
+  canDownloadPdf               Boolean         @default(false)
+  requiresProfessionalApproval Boolean         @default(true)
+  accessWindowDays             Int?
+  allowedReportTypes           String[]
+
+  groupId                      String?
+  group                        Group?          @relation(fields: [groupId], references: [id])
+  assignmentId                 String?
+  assignment                   TestAssignment? @relation(fields: [assignmentId], references: [id])
+}
+
+model ResultReport {
+  id              String            @id @default(uuid())
+  reportNumber    String            @unique
+  scoringRecordId String
+  attemptId       String
+  generatedById   String
+  filePath        String
+  fileHash        String
+  downloadCount   Int               @default(0)
+  createdAt       DateTime          @default(now())
+
+  scoringRecord   ScoringRecord     @relation(fields: [scoringRecordId], references: [id])
+  attempt         AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  generatedBy     User              @relation("ReportGenerator", fields: [generatedById], references: [id])
+}
+
+model AuditEvent {
+  id             String      @id @default(uuid())
+  sequenceNumber BigInt      @default(autoincrement())
+  userId         String?
+  role           String
+  action         String
+  targetType     String
+  targetId       String
+  ipAddress      String?
+  correlationId  String
+  metadata       Json?
+  status         AuditStatus @default(SUCCESS)
+  prevHash       String
+  currentHash    String
+  createdAt      DateTime    @default(now())
+
+  user           User?       @relation(fields: [userId], references: [id])
+
+  @@index([action, createdAt])
+  @@index([currentHash])
+}
+
+model Notification {
+  id          String              @id @default(uuid())
+  recipientId String
+  type        NotificationType
+  channel     NotificationChannel @default(EMAIL)
+  subject     String
+  bodyText    String
+  status      NotificationStatus  @default(PENDING)
+  retryCount  Int                 @default(0)
+  sentAt      DateTime?
+  createdAt   DateTime            @default(now())
+
+  recipient   User                @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+}
+
+model SystemSetting {
+  key         String   @id
+  valueJson   Json
+  description String?
+  updatedAt   DateTime @updatedAt
+}

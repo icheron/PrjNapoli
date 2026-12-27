@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "test": {
+    "code": "WORKPLACE-STRESS-4L",
+    "version": "1.0.0",
+    "name": {
+      "en": "Multilingual Workplace Stress & Psychosocial Risk Survey",
+      "nl": "Meertalige Werkstress & Psychosociale Risico Vragenlijst",
+      "pap": "Enkuesta Multilingwe di Estrès di Trabou i Riesgo Psikosozial",
+      "es": "Cuestionario Multilingüe de Estrés Laboral y Riesgo Psicosocial"
+    },
+    "description": {
+      "en": "Organizational psychological assessment evaluating workload, role clarity, autonomy, and interpersonal demands.",
+      "nl": "Organisatiepsychologisch onderzoek naar werkdruk, rolduidelijkheid, autonomie en interpersoonlijke eisen.",
+      "pap": "Investigashon sikológiko organisashonal di preshon di trabou, klaridat di ròl, outonomia i demandanan interpersonal.",
+      "es": "Evaluación psicológica organizacional sobre carga de trabajo, claridad de rol, autonomía y demandas interpersonales."
+    },
+    "category": "Occupational",
+    "publisher": "NAPOLI Organizational Health Series",
+    "estimated_minutes": 12,
+    "languages": ["en", "nl", "pap", "es"],
+    "instructions": {
+      "en": "Reflect on your current workplace conditions over the past three months. Your answers remain confidential.",
+      "nl": "Beantwoord de vragen met betrekking tot uw werksituatie gedurende de afgelopen drie maanden. Uw antwoorden worden vertrouwelijk behandeld.",
+      "pap": "Kontestá e preguntanan relashoná ku bo situashon di trabou durante e último tres lunanan. Bo kontestanan ta konfidensial.",
+      "es": "Responda a las preguntas sobre sus condiciones laborales durante los últimos tres meses. Sus respuestas son confidenciales."
+    },
+    "default_result_policy": {
+      "can_view_results": true,
+      "can_download_pdf": true,
+      "requires_professional_approval": true,
+      "access_window_days": 60
+    }
+  },
+  "sections": [
+    {
+      "id": "sec_workload_autonomy",
+      "title": {
+        "en": "Workload & Autonomy",
+        "nl": "Werkdruk & Autonomie",
+        "pap": "Karga di Trabou i Outonomia",
+        "es": "Carga de Trabajo y Autonomía"
+      },
+      "questions": [
+        {
+          "id": "WS_PACE_01",
+          "type": "likert_scale",
+          "required": true,
+          "scale_dimension": "WORKLOAD_INDEX",
+          "text": {
+            "en": "I must work very fast to complete my tasks.",
+            "nl": "Ik moet erg snel werken om mijn taken af te krijgen.",
+            "pap": "Mi mester traha masha lihé pa terminá mi tareanan.",
+            "es": "Tengo que trabajar muy rápido para completar mis tareas."
+          },
+          "options": [
+            { "value": 1, "numeric_weight": 1, "label": { "en": "Never", "nl": "Nooit", "pap": "Nunka", "es": "Nunca" } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "Rarely", "nl": "Zelden", "pap": "Kasi nunka", "es": "Raramente" } },
+            { "value": 3, "numeric_weight": 3, "label": { "en": "Sometimes", "nl": "Soms", "pap": "Tin biaha", "es": "A veces" } },
+            { "value": 4, "numeric_weight": 4, "label": { "en": "Often", "nl": "Vaak", "pap": "Hopi biaha", "es": "A menudo" } },
+            { "value": 5, "numeric_weight": 5, "label": { "en": "Always", "nl": "Altijd", "pap": "Semper", "es": "Siempre" } }
+          ]
+        },
+        {
+          "id": "WS_DECISION_02",
+          "type": "likert_scale",
+          "required": true,
+          "reverse_scored": true,
+          "scale_dimension": "AUTONOMY_INDEX",
+          "text": {
+            "en": "I have significant influence over how I organize my daily work.",
+            "nl": "Ik heb aanzienlijke invloed op de manier waarop ik mijn dagelijkse werk indeel.",
+            "pap": "Mi tin influensia signifikante riba kon mi ta organisá mi trabou diario.",
+            "es": "Tengo una influencia significativa sobre cómo organizo mi trabajo diario."
+          },
+          "options": [
+            { "value": 5, "numeric_weight": 5, "label": { "en": "Always", "nl": "Altijd", "pap": "Semper", "es": "Siempre" } },
+            { "value": 4, "numeric_weight": 4, "label": { "en": "Often", "nl": "Vaak", "pap": "Hopi biaha", "es": "A menudo" } },
+            { "value": 3, "numeric_weight": 3, "label": { "en": "Sometimes", "nl": "Soms", "pap": "Tin biaha", "es": "A veces" } },
+            { "value": 2, "numeric_weight": 2, "label": { "en": "Rarely", "nl": "Zelden", "pap": "Kasi nunka", "es": "Raramente" } },
+            { "value": 1, "numeric_weight": 1, "label": { "en": "Never", "nl": "Nooit", "pap": "Nunka", "es": "Nunca" } }
+          ]
+        },
+        {
+          "id": "WS_OVERTIME_03",
+          "type": "slider_range",
+          "required": true,
+          "scale_dimension": "WORKLOAD_INDEX",
+          "text": {
+            "en": "Average hours of uncompensated overtime worked per week:",
+            "nl": "Gemiddeld aantal gewerkte overuren per week:",
+            "pap": "Promedio di oranan di trabou èkstra trahá pa siman:",
+            "es": "Horas promedio de trabajo extraordinario por semana:"
+          },
+          "validation": {
+            "min_numeric": 0,
+            "max_numeric": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec_qualitative_observations",
+      "title": {
+        "en": "Organizational Observations",
+        "nl": "Organisatorische Observaties",
+        "pap": "Observashonnan Organisashonal",
+        "es": "Observaciones Organizacionales"
+      },
+      "questions": [
+        {
+          "id": "WS_NARRATIVE_04",
+          "type": "free_text",
+          "required": false,
+          "text": {
+            "en": "What single change in your department would most effectively reduce unnecessary stress?",
+            "nl": "Welke verandering op uw afdeling zou de werkstress het meest effectief verminderen?",
+            "pap": "Ki kambio den bo departamento lo baha e estrés inesesario di mas forma efektivo?",
+            "es": "¿Qué cambio concreto en su departamento reduciría el estrés con mayor eficacia?"
+          },
+          "validation": {
+            "max_length": 1000
+          }
+        }
+      ]
+    }
+  ]
+}
